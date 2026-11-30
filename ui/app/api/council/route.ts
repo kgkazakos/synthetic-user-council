@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import { NextRequest } from "next/server";
 import {
   ARCHETYPES,
@@ -11,12 +11,12 @@ import {
 
 console.log("Route module loaded, GEMINI_API_KEY present:", !!process.env.GEMINI_API_KEY);
 
-const GEMINI_MODEL = "gemini-3.1-pro-preview";
+const GEMINI_MODEL = "gemini-4-neon";
 
-function getClient(): GoogleGenerativeAI {
+function getClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY is not configured");
-  return new GoogleGenerativeAI(apiKey);
+  return new GoogleGenAI({ apiKey });
 }
 
 function encodeEvent(data: object): Uint8Array {
@@ -48,19 +48,15 @@ function safeParseJSON<T>(text: string): T | null {
 }
 
 async function callGemini(
-  client: GoogleGenerativeAI,
+  client: GoogleGenAI,
   prompt: string,
-  maxTokens = 1024
+  _maxTokens = 1024
 ): Promise<string> {
-  const model = client.getGenerativeModel({
+  const result = await client.models.generateContent({
     model: GEMINI_MODEL,
-    generationConfig: {
-      temperature: 0.7,
-      maxOutputTokens: maxTokens,
-    },
+    contents: prompt,
   });
-  const result = await model.generateContent(prompt);
-  return result.response.text();
+  return result.text ?? "";
 }
 
 export async function POST(req: NextRequest) {
